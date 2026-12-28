@@ -180,6 +180,9 @@ textarea{resize:vertical}
 .clock.low{background:var(--bad-soft);color:var(--bad)}
 .line{height:6px;background:var(--brand-soft)}.line i{display:block;height:100%;background:var(--brand);transition:width .25s}
 @media (min-width:901px){.mob{display:none!important}}
+@media (min-width:641px){.nar{display:none!important}}
+@media (max-width:640px){.wide{display:none!important}.cap{display:inline-block}.cap::first-letter{text-transform:uppercase}.bar #thm{padding:8px 12px;gap:6px}}
+@media (max-width:400px){.bar #thm{padding:7px 9px;gap:4px}.bar .btn.ghost{padding-left:8px;padding-right:8px}}
 
 /* flashcard */
 .flash{max-width:720px;margin:auto;padding:28px 20px 90px}

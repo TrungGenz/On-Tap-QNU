@@ -130,6 +130,7 @@ const fresh=s=>s?{id:s.id,code:s.code,course:s.course,name:s.name,source:s.sourc
 function gate(){
   header();document.title='Quản trị | Đề cương QNU';
   app.innerHTML=`<div class="wrap" style="max-width:560px"><div class="sheet pad" style="text-align:center"><div style="width:130px;margin:0 auto 14px">${seal('hi')}</div><h1 style="font-size:1.8rem">Dành cho quản trị viên</h1><p style="margin:10px 0 20px">Đăng nhập bằng mã truy cập để thêm, sửa hoặc xóa môn. Nếu bạn chỉ vào học thì không cần trang này.</p><div class="row" style="justify-content:center"><a class="btn" href="#/">Về trang chủ</a><button class="btn pri" data-d="login">Đăng nhập</button></div></div></div>`;
+  login();
 }
 function home(){
   if(!G)return gate();
@@ -288,7 +289,7 @@ const site=b=>confirmBox('Đưa cả web lên kho?',`Toàn bộ web và ${window
 /* ---------- sự kiện ---------- */
 const at=b=>D.questions.find(q=>q.uid===b.closest('.aq').id);
 const A={login,signin,publish,todir,rm:remove,site,look,
-  out(){store.del();G=null;home();toast('Đã đăng xuất, mã truy cập đã xóa khỏi máy này.')},
+  out(){store.del();G=null;location.hash='#/';toast('Đã đăng xuất, mã truy cập đã xóa khỏi máy này.')},
   draft(){const d=db.get('draft',null);D=d.D;A.open=true;location.hash='#/admin/'+(D.id?'sua/'+D.id:'moi')},
   nodraft(){confirmBox('Bỏ bản nháp?','Các câu đã soát trong bản nháp sẽ mất.','Bỏ bản nháp',()=>{dropDraft();home()},true)},
   up(b){const i=+b.dataset.i;[FS[i-1],FS[i]]=[FS[i],FS[i-1]];files()},unfile(b){FS.splice(+b.dataset.i,1);files()},

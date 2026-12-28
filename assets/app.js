@@ -16,6 +16,7 @@ const when=t=>new Date(t).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',
 const mark=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:2});
 const P={
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   back:'<path d="M15 18l-6-6 6-6"/>',next:'<path d="M9 18l6-6-6-6"/>',
   clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
   cards:'<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',
@@ -53,12 +54,17 @@ function streak(){
 const save=()=>S?db.set('session',S):db.del('session');
 
 /* ---------- đầu trang ---------- */
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+/* nút ghi tên nền sẽ chuyển sang khi bấm */
+const themeLabel=()=>`${ic(isDark()?'sun':'moon')}<span><span class="wide">Nền </span>${isDark()?'<span class="cap">sáng</span>':'<span class="cap">tối</span>'}</span>`;
+const paintTheme=()=>{const b=$('#thm');if(b)b.innerHTML=themeLabel()};
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paintTheme);
 const me=()=>db.get('profile',null);
 function header(html){
   if(html){top.innerHTML=html;return}
   const p=me();
   top.innerHTML=`<div class="bar"><a class="logo" href="#/">${head()}Đề cương QNU</a>
-  <button class="btn ghost icon" data-a="theme" aria-label="Đổi giao diện sáng hoặc tối">${ic('sun')}</button>
+  <a class="btn wide" href="#/admin">${ic('lock')}Admin</a><button class="btn" data-a="theme" id="thm">${themeLabel()}</button>
   <button class="btn ghost" data-a="profile">${p?`<span class="ava">${esc(p.ava)}</span><span class="lb">${esc(p.name)}</span>`:'Nhập tên'}</button></div>`;
 }
 
@@ -77,7 +83,7 @@ function home(){
   ${ADM.signed()?`<a class="sheet sub add" href="#/admin/moi"><div class="t"><span class="em">${icon()}</span><div><h3>Thêm môn từ file</h3><p class="mut sm">Word, Excel hoặc PDF</p></div></div></a>`:''}</section>
   <aside class="side"><div class="sheet pad"><h2>${n?n+' ngày liên tục':'Tuần này'}</h2><p class="sm mut">${days[day()]?`Hôm nay bạn đã làm ${days[day()]} câu.`:'Hôm nay bạn chưa làm câu nào.'}</p><div class="week">${wk}</div></div>
   <div class="sheet pad"><h2>Bài gần đây</h2>${HS.length?`<ul class="list">${HS.slice(0,5).map(h=>`<li><span>${esc(h.title)}<br><span class="sm mut">${when(h.t)}</span></span><strong class="num">${mark(h.score)}</strong></li>`).join('')}</ul>`:'<p class="sm mut" style="margin-top:8px">Điểm các bài bạn nộp sẽ hiện ở đây.</p>'}</div>
-  <div class="row"><button class="btn ghost sm" data-a="backup">Sao lưu tiến độ</button><button class="btn ghost sm" data-a="restore">Khôi phục</button>${ADM.signed()?'<a class="btn ghost sm" href="#/admin">Quản trị</a>':''}</div></aside></div></div>`;
+  <div class="row"><button class="btn ghost sm" data-a="backup">Sao lưu tiến độ</button><button class="btn ghost sm" data-a="restore">Khôi phục</button><a class="btn nar" href="#/admin">${ic('lock')}Admin</a></div></aside></div></div>`;
 }
 
 /* ---------- học phần ---------- */
@@ -318,7 +324,7 @@ function forget(id){for(const [k,o] of [['st',ST],['flag',FL],['note',NT]]){dele
 /* ---------- sự kiện ---------- */
 const here=()=>sub(location.hash.split('/')[2]);
 const A={
-  theme(){const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dark?'light':'dark';db.set('theme',d.dataset.theme)},
+  theme(){const d=document.documentElement;d.dataset.theme=isDark()?'light':'dark';db.set('theme',d.dataset.theme);paintTheme()},
   profile,
   drop(){confirmBox('Bỏ bài đang làm?','Phần đã làm trong bài này sẽ không được chấm.','Bỏ bài',()=>{S=null;save();route()},true)},
   mock(){mock(here())},setup(b){setup(here(),b.dataset.k,+b.dataset.i)},
