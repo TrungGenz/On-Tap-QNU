@@ -4,7 +4,7 @@ window.QNU_ADMIN=function(X){
 'use strict';
 const {app,esc,ic,seal,ask,confirmBox,toast,db,fold,header,download,sub}=X,I=window.QNU_IMPORT,$=(s,r=app)=>r.querySelector(s),L='ABCDEF';
 const local=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)||location.protocol==='file:',canDir=local&&'showDirectoryPicker' in window;
-let D=null,FS=[],pub=false,view={f:'chk',q:'',n:20,ids:null},busy=false;
+let D=null,FS=[],view={f:'chk',q:'',n:20,ids:null},busy=false;
 
 /* ---------- GitHub ---------- */
 const store={get(){try{return JSON.parse(sessionStorage.getItem('qnu.gh')||localStorage.getItem('qnu.gh'))}catch(e){return null}},
@@ -43,7 +43,7 @@ let dirH=null;
 async function webDir(){
   if(!dirH){const h=await showDirectoryPicker({mode:'readwrite'});try{await(await h.getDirectoryHandle('data')).getFileHandle('list.js')}catch(e){throw say('Đây không phải thư mục web. Hãy chọn thư mục có file index.html và thư mục data.')}dirH=h}
   const d=await dirH.getDirectoryHandle('data');
-  return {read:async n=>(await(await d.getFileHandle(n)).getFile()).text(),write:async(n,t)=>{const w=await(await d.getFileHandle(n,{create:true})).createWritable();await w.write(t);await w.close()},del:n=>d.removeEntry(n)};
+  return {read:async n=>(await(await d.getFileHandle(n)).getFile()).text(),write:async(n,t)=>{const w=await(await d.getFileHandle(n,{create:true})).createWritable();await w.write(t);await w.close()}};
 }
 
 /* ---------- soát lỗi ---------- */
@@ -120,20 +120,25 @@ function pack(){
 }
 
 /* ---------- bản nháp ---------- */
-let kt;const keep=now=>{clearTimeout(kt);const f=()=>{if(D&&D.questions.length)try{localStorage.setItem('qnu.draft',JSON.stringify({pub,D}))}catch(e){}};now?f():kt=setTimeout(f,600)};
+let kt;const keep=now=>{clearTimeout(kt);const f=()=>{if(D&&D.questions.length)try{localStorage.setItem('qnu.draft',JSON.stringify({D}))}catch(e){}};now?f():kt=setTimeout(f,600)};
 const dropDraft=()=>{clearTimeout(kt);db.del('draft');D=null;FS=[]};
 const fresh=s=>s?{id:s.id,code:s.code,course:s.course,name:s.name,source:s.source||'',units:{...s.units},lessons:s.lessons.map(l=>({t:l.t,to:l.to})),mock:s.mock,custom:!!s.custom,questions:s.questions.map(q=>({q:q.q,o:q.o.slice(),a:q.a,u:q.u,l:q.l,note:q.note||'',chk:[],seen:true})),msg:[]}
   :{id:'',name:'',source:'',units:{},lessons:[],mock:null,questions:[],msg:[]};
 
 /* ---------- trang chính ---------- */
+/* chưa đăng nhập thì chỉ thấy ô đăng nhập */
+function gate(){
+  header();document.title='Quản trị | Đề cương QNU';
+  app.innerHTML=`<div class="wrap" style="max-width:560px"><div class="sheet pad" style="text-align:center"><div style="width:130px;margin:0 auto 14px">${seal('hi')}</div><h1 style="font-size:1.8rem">Dành cho quản trị viên</h1><p style="margin:10px 0 20px">Đăng nhập bằng mã truy cập để thêm, sửa hoặc xóa môn. Nếu bạn chỉ vào học thì không cần trang này.</p><div class="row" style="justify-content:center"><a class="btn" href="#/">Về trang chủ</a><button class="btn pri" data-d="login">Đăng nhập</button></div></div></div>`;
+}
 function home(){
+  if(!G)return gate();
   header();document.title='Quản trị | Đề cương QNU';
   const dr=db.get('draft',null),S=X.subs();
   app.innerHTML=`<div class="wrap adm"><div class="head"><div><a class="sm" href="#/">Trang chủ</a><h1>Quản trị</h1><p>Thả file đề và file đáp án vào, máy tự tách câu và ghép đáp án. Bạn soát lại rồi đưa lên web cho mọi người.</p></div><a class="btn pri" href="#/admin/moi">Thêm môn mới</a></div>
   ${dr&&dr.D&&dr.D.questions.length?`<div class="resume"><div><strong>Bản nháp: ${esc(dr.D.name||'chưa đặt tên')}</strong><div class="sm">${dr.D.questions.length} câu, chưa lưu</div></div><div class="row"><button class="btn ghost" data-d="nodraft">Bỏ bản nháp</button><button class="btn" data-d="draft">Mở tiếp</button></div></div>`:''}
   <div class="home"><section><div class="sheet">${S.map((s,i)=>`<div class="les"><div><h3>${esc(s.name)}</h3><p class="sm mut">${s.questions.length} câu${s.custom?', chỉ có trên máy này':''}</p></div><div class="row"><a class="btn" href="#/admin/sua/${esc(s.id)}">Sửa</a><button class="btn bad" data-d="rm" data-id="${esc(s.id)}">Xóa</button></div></div>`).join('')||'<p class="empty">Chưa có môn nào.</p>'}</div></section>
-  <aside class="side"><div class="sheet pad">${G?`<h2>Đã đăng nhập</h2><p class="sm" style="margin:6px 0 14px">Kho <strong>${esc(G.repo)}</strong>, nhánh ${esc(G.branch)}. Bạn có thể đưa môn lên web cho mọi người.</p>${G.site?'':`<p class="warn" style="margin-bottom:14px">Kho này chưa có web ôn tập.</p>${location.protocol==='file:'?'<p class="sm">Mở web bằng http://localhost để đưa cả web lên kho.</p>':'<button class="btn pri" data-d="site">Đưa cả web lên kho này</button>'}`}<button class="btn ghost" data-d="out">Đăng xuất</button>`
-    :`<h2>Đăng nhập quản trị</h2><p class="sm" style="margin:6px 0 14px">Chỉ người có mã truy cập của kho GitHub mới đưa được môn lên web. Chưa đăng nhập, bạn vẫn soạn thử được.</p><button class="btn pri" data-d="login">Đăng nhập</button>`}</div></aside></div></div>`;
+  <aside class="side"><div class="sheet pad"><h2>Đã đăng nhập</h2><p class="sm" style="margin:6px 0 14px">Kho <strong>${esc(G.repo)}</strong>, nhánh ${esc(G.branch)}. Bạn có thể đưa môn lên web cho mọi người.</p>${G.site?(local&&location.protocol!=='file:'?'<button class="btn" data-d="look" style="margin-bottom:10px">Cập nhật giao diện web</button>':''):`<p class="warn" style="margin-bottom:14px">Kho này chưa có web ôn tập.</p>${location.protocol==='file:'?'<p class="sm">Mở web bằng http://localhost để đưa cả web lên kho.</p>':'<button class="btn pri" data-d="site">Đưa cả web lên kho này</button>'}`}<button class="btn ghost" data-d="out">Đăng xuất</button></div></aside></div></div>`;
 }
 function login(){
   const guess=location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]+'/'+(location.pathname.split('/')[1]||location.hostname):'';
@@ -154,13 +159,14 @@ async function signin(b){
     G.branch=r.default_branch;
     try{const p=await api('/pages');if(p.source){G.branch=p.source.branch;G.dir=p.source.path==='/'?'':p.source.path.slice(1)+'/'}}catch(e){}
     G.site=(await getFile('data/list.js'))!=null;
-    store.set(G,q('#ghk').checked);X.dlg.close();toast('Đã đăng nhập.');if(!$('#arev'))home();
+    store.set(G,q('#ghk').checked);X.dlg.close();toast('Đã đăng nhập.');if(!$('#arev'))go(location.hash.split('/').slice(1));
   }catch(e){G=old;b.disabled=false;err(e.message)}
 }
 
 /* ---------- soạn môn ---------- */
-async function edit(id,p,keepD){
-  pub=p;header();view={f:'chk',q:'',n:20,ids:null};
+async function edit(id,keepD){
+  if(!G)return gate();
+  header();view={f:'chk',q:'',n:20,ids:null};
   if(!keepD){
     FS=[];let s=null;
     if(id){
@@ -173,7 +179,7 @@ async function edit(id,p,keepD){
 }
 function draw(){
   const n=D.questions.length;
-  app.innerHTML=`<div class="wrap adm"><div class="head"><div><a class="sm" href="${pub?'#/admin':'#/'}">${pub?'Quản trị':'Trang chủ'}</a><h1>${D.id?'Sửa môn':'Thêm môn'}</h1></div></div>
+  app.innerHTML=`<div class="wrap adm"><div class="head"><div><a class="sm" href="#/admin">Quản trị</a><h1>${D.id?'Sửa môn':'Thêm môn'}</h1></div></div>
   <section class="sheet pad"><label class="fld" style="margin:0">Tên môn<input type="text" id="aname" value="${esc(D.name)}" placeholder="Ví dụ: Lịch sử Đảng Cộng sản Việt Nam" maxlength="90"></label>
   <label class="fld">Ghi chú về nguồn (không bắt buộc)<input type="text" id="asrc" value="${esc(D.source)}" placeholder="Ví dụ: Đề cương khoa phát, đáp án tham khảo"></label></section>
   <section class="sheet pad" style="margin-top:16px"><h2>${n?'Thêm câu từ file':'File đề và đáp án'}</h2>
@@ -212,7 +218,7 @@ function review(){
   <section class="sec"><h2>Soát ${n} câu</h2>${D.msg.map(m=>`<p class="warn" style="margin-bottom:10px">${esc(m)}</p>`).join('')}
   <div class="row" style="margin-bottom:14px"><div class="seg"><button data-d="vf" data-v="chk" aria-pressed="${view.f==='chk'}">Cần xem (<span id="cchk">${c.s}</span>)</button><button data-d="vf" data-v="all" aria-pressed="${view.f==='all'}">Tất cả (${n})</button></div><input type="search" id="aq" value="${esc(view.q)}" placeholder="Tìm từ khóa hoặc số câu" aria-label="Tìm câu" style="flex:1 1 200px;width:auto"></div>
   <div id="aqs">${l.slice(0,view.n).map(q=>card(q)).join('')||`<div class="sheet empty">${seal('joy')}${view.q?'Không có câu nào khớp.':'Không còn câu nào cần xem.'}</div>`}</div>${l.length>view.n?`<p style="text-align:center;margin-top:16px"><button class="btn" data-d="vmore">Hiện thêm câu</button></p>`:''}</section>
-  <div class="save"><div id="ast">${status()}</div><div class="row">${pub&&canDir?'<button class="btn" data-d="todir">Lưu vào thư mục web</button>':''}${pub&&!(D.custom&&!G)?`<button class="btn" data-d="dl">Tải file môn</button>`:''}${pub?`<button class="btn pri" data-d="publish">Đưa lên web</button>`:'<button class="btn pri" data-d="mine">Lưu trên máy này</button>'}</div></div>`;
+  <div class="save"><div id="ast">${status()}</div><div class="row">${canDir?'<button class="btn" data-d="todir">Lưu vào thư mục web</button>':''}<button class="btn" data-d="dl">Tải file môn</button><button class="btn pri" data-d="publish">Đưa lên web</button></div></div>`;
 }
 const status=()=>{const c=counts();return c.h?`<strong class="bad">Còn ${c.h} câu phải sửa</strong>`:c.s?`<strong>${c.s} câu nên xem lại</strong>`:'<strong>Sẵn sàng</strong>'};
 const rows=t=>Math.max(1,Math.ceil(t.length/70)+(t.match(/\n/g)||[]).length);
@@ -258,22 +264,22 @@ async function publish(b){
   }));
 }
 const todir=b=>{const s=ready();if(s)work(b,async()=>{const d=await webDir(),l=listOf(await d.read('list.js'));await d.write(s.id+'.js',subText(s));await d.write('list.js',listText(withSub(l,s.id)));fromCustom(s.id);show(s);dropDraft();location.hash='#/admin';toast('Đã lưu vào thư mục web.')})};
-function mine(){
-  const s=ready();if(!s)return;const c=db.get('custom',[]),i=c.findIndex(x=>x.id===s.id);i<0?c.push(s):c[i]=s;
-  if(!db.set('custom',c))return;X.load();dropDraft();toast('Đã lưu môn '+s.name+'.');location.hash='#/m/'+s.id;
-}
 function remove(b){
   const s=sub(b.dataset.id);if(!s)return;
   if(s.custom)return confirmBox('Xóa môn này?',`"${s.name}" và tiến độ của môn sẽ bị xóa khỏi máy này, không khôi phục được.`,'Xóa môn',()=>{fromCustom(s.id);X.forget(s.id);X.load();home()},true);
-  if(!G&&!canDir){login();return}
+  if(!G){login();return}
   const done=()=>{window.QNU_DATA=window.QNU_DATA.filter(x=>x.id!==s.id);X.load();home()};
-  confirmBox('Xóa môn khỏi web?',`"${s.name}" (${s.questions.length} câu) sẽ biến mất với mọi người dùng ${G?'web':'bản web trong thư mục trên máy này'}.${G?' Bản cũ vẫn còn trong lịch sử của kho GitHub.':' Không khôi phục được nếu bạn không có bản sao.'}`,'Xóa môn',()=>work(b,async()=>{
-    if(G)await commit('Xóa môn '+s.name,async()=>{const l=listOf(await getFile('data/list.js')),o={'data/list.js':listText(l.filter(x=>x.id!==s.id))};if(await getFile('data/'+s.id+'.js')!=null)o['data/'+s.id+'.js']=null;return o});
-    else{const d=await webDir();await d.write('list.js',listText(listOf(await d.read('list.js')).filter(x=>x.id!==s.id)));await d.del(s.id+'.js')}
+  confirmBox('Xóa môn khỏi web?',`"${s.name}" (${s.questions.length} câu) sẽ biến mất với mọi người dùng web. Bản cũ vẫn còn trong lịch sử của kho GitHub.`,'Xóa môn',()=>work(b,async()=>{
+    await commit('Xóa môn '+s.name,async()=>{const l=listOf(await getFile('data/list.js')),o={'data/list.js':listText(l.filter(x=>x.id!==s.id))};if(await getFile('data/'+s.id+'.js')!=null)o['data/'+s.id+'.js']=null;return o});
     done();toast('Đã xóa môn '+s.name+'.');
   }),true);
 }
 const SITE=['index.html','assets/style.css','assets/mascot.js','assets/importer.js','assets/admin.js','assets/app.js','data/list.js'];
+/* chỉ thay trang và giao diện, không đụng tới các môn đang có trên web */
+const look=b=>confirmBox('Cập nhật giao diện web?',`Giao diện mới trên máy này sẽ thay bản đang chạy ở kho ${G.repo}. Các môn và câu hỏi trên web giữ nguyên.`,'Cập nhật',()=>work(b,async()=>{
+  const o={};for(const p of SITE.filter(p=>!p.startsWith('data/'))){const r=await fetch(p,{cache:'no-store'});if(!r.ok)throw say('Không đọc được '+p+'.');o[p]=await r.text()}
+  await commit('Cập nhật giao diện',async()=>o);home();toast('Đã cập nhật. Web đổi sau vài phút.');
+}));
 const site=b=>confirmBox('Đưa cả web lên kho?',`Toàn bộ web và ${window.QNU_LIST.length} môn sẽ được ghi vào kho ${G.repo}. File trùng tên trong kho, ví dụ index.html, sẽ bị thay.`,'Đưa web lên',()=>work(b,async()=>{
   const o={'.nojekyll':''};for(const p of SITE.concat(window.QNU_LIST.map(x=>'data/'+x.id+'.js'))){const r=await fetch(p,{cache:'no-store'});if(!r.ok)throw say('Không đọc được '+p+'.');o[p]=await r.text()}
   await commit('Đưa web ôn tập lên',async()=>o);G.site=true;store.set(G,!!localStorage.getItem('qnu.gh'));home();toast('Đã đưa web lên kho '+G.repo+'.');
@@ -281,9 +287,9 @@ const site=b=>confirmBox('Đưa cả web lên kho?',`Toàn bộ web và ${window
 
 /* ---------- sự kiện ---------- */
 const at=b=>D.questions.find(q=>q.uid===b.closest('.aq').id);
-const A={login,signin,publish,todir,mine,rm:remove,site,
+const A={login,signin,publish,todir,rm:remove,site,look,
   out(){store.del();G=null;home();toast('Đã đăng xuất, mã truy cập đã xóa khỏi máy này.')},
-  draft(){const d=db.get('draft',null);D=d.D;pub=d.pub;A.open=true;location.hash=pub?'#/admin/'+(D.id?'sua/'+D.id:'moi'):'#/them'},
+  draft(){const d=db.get('draft',null);D=d.D;A.open=true;location.hash='#/admin/'+(D.id?'sua/'+D.id:'moi')},
   nodraft(){confirmBox('Bỏ bản nháp?','Các câu đã soát trong bản nháp sẽ mất.','Bỏ bản nháp',()=>{dropDraft();home()},true)},
   up(b){const i=+b.dataset.i;[FS[i-1],FS[i]]=[FS[i],FS[i-1]];files()},unfile(b){FS.splice(+b.dataset.i,1);files()},
   merge(){const first=!D.questions.length;merge();FS=[];if(first&&!D.name)D.name='';view={f:D.questions.some(need)?'chk':'all',q:'',n:20,ids:null};draw();$('#arev').scrollIntoView()},
@@ -314,5 +320,6 @@ addEventListener('beforeunload',()=>keep(true));
 for(const ev of ['dragover','drop'])addEventListener(ev,e=>{if($('#drop'))e.preventDefault()});
 
 const again=()=>{const o=A.open;A.open=false;return !!o};
-return {route(h){h[1]==='moi'?edit('',true,again()):h[1]==='sua'?edit(h[2],true,again()):home()},edit(id,p){edit(id,p,again())}};
+function go(h){h[1]==='moi'?edit('',again()):h[1]==='sua'?edit(h[2],again()):home()}
+return {route:go,signed:()=>!!G};
 };

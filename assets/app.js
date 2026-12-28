@@ -74,10 +74,10 @@ function home(){
   <div class="home"><section class="subs" aria-label="Danh sách học phần">
   ${SUBS.map((s,i)=>`<a class="sheet sub c${i%5}" href="#/m/${esc(s.id)}"><div class="t"><span class="em">${icon(s.id)}</span><div><h3>${esc(s.name)}</h3><p class="mut sm">${s.questions.length} câu${s.custom?', môn bạn tự thêm':''}</p></div></div>
     <div class="meter"><i style="width:${pct(s)}%"></i></div><div class="b"><p class="sm mut num">${known(s)} câu đã thuộc${wrong(s).length?`, ${wrong(s).length} câu cần ôn lại`:''}</p><span class="pct num">${pct(s)}%</span></div></a>`).join('')}
-  <a class="sheet sub add" href="#/them"><div class="t"><span class="em">${icon()}</span><div><h3>Thêm môn từ file</h3><p class="mut sm">Word, Excel hoặc PDF</p></div></div></a></section>
+  ${ADM.signed()?`<a class="sheet sub add" href="#/admin/moi"><div class="t"><span class="em">${icon()}</span><div><h3>Thêm môn từ file</h3><p class="mut sm">Word, Excel hoặc PDF</p></div></div></a>`:''}</section>
   <aside class="side"><div class="sheet pad"><h2>${n?n+' ngày liên tục':'Tuần này'}</h2><p class="sm mut">${days[day()]?`Hôm nay bạn đã làm ${days[day()]} câu.`:'Hôm nay bạn chưa làm câu nào.'}</p><div class="week">${wk}</div></div>
   <div class="sheet pad"><h2>Bài gần đây</h2>${HS.length?`<ul class="list">${HS.slice(0,5).map(h=>`<li><span>${esc(h.title)}<br><span class="sm mut">${when(h.t)}</span></span><strong class="num">${mark(h.score)}</strong></li>`).join('')}</ul>`:'<p class="sm mut" style="margin-top:8px">Điểm các bài bạn nộp sẽ hiện ở đây.</p>'}</div>
-  <div class="row"><button class="btn ghost sm" data-a="backup">Sao lưu tiến độ</button><button class="btn ghost sm" data-a="restore">Khôi phục</button><a class="btn ghost sm" href="#/admin">Quản trị</a></div></aside></div></div>`;
+  <div class="row"><button class="btn ghost sm" data-a="backup">Sao lưu tiến độ</button><button class="btn ghost sm" data-a="restore">Khôi phục</button>${ADM.signed()?'<a class="btn ghost sm" href="#/admin">Quản trị</a>':''}</div></aside></div></div>`;
 }
 
 /* ---------- học phần ---------- */
@@ -379,7 +379,7 @@ function route(){
   clearInterval(tick);flip=false;
   const h=location.hash.replace(/^#\/?/,'').split('/');
   if(dlg.open)dlg.close();
-  h[0]==='m'?subject(h[1],h[2]||''):h[0]==='lam'?work():h[0]==='xong'?result():h[0]==='them'?ADM.edit('',false):h[0]==='admin'?ADM.route(h):home();
+  h[0]==='m'?subject(h[1],h[2]||''):h[0]==='lam'?work():h[0]==='xong'?result():h[0]==='admin'?ADM.route(h):home();
 }
 addEventListener('hashchange',()=>{if(!location.hash.startsWith('#/m/'))F={q:'',u:'',s:'',hide:false,n:40};route();scrollTo(0,0);app.focus({preventScroll:true})});
 const ADM=window.QNU_ADMIN({app,dlg,esc,ic,seal,ask,confirmBox,toast,db,fold,header,download,load,sub,subs:()=>SUBS,forget});
